@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ApexBank ATM System</title>
+    <meta name="description" content="Interactive ATM Machine simulator with multi-user authentication, deposit, withdrawal, transaction history, and test runner in vanilla HTML, CSS, and JavaScript." />
+    <meta property="og:title" content="ApexBank ATM System" />
+    <meta property="og:description" content="Interactive ATM Machine simulator with multi-user authentication, deposit, withdrawal, transaction history, and test runner in vanilla HTML, CSS, and JavaScript." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Top Application Bar -->
+    <header class="app-header">
+      <div class="brand-lockup">
+        <div class="brand-icon">₱</div>
+        <div>
+          <h1 class="brand-name">ApexBank ATM</h1>
+          <div class="brand-tag">Electronic Banking Network · Terminal #0492</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button id="btn-toggle-sound" class="btn-header" type="button" title="Toggle ATM Audio Feedback">
+          🔊 Sound FX: ON
+        </button>
+        <button class="btn-header" type="button" onclick="resetToDefaultData()" title="Reset accounts and balances to initial seed state">
+          ↺ Reset Simulation
+        </button>
+        <button class="btn-header primary" type="button" onclick="runAllTestCases()" title="Run the 9 required specification test cases">
+          ✓ Run Test Suite
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+      <!-- Left Column: Realistic ATM Machine -->
+      <section class="atm-chassis" aria-label="ATM Terminal Machine">
+        <div class="atm-chassis-top">
+          <div class="atm-bank-sign">APEX NATIONAL BANK · 24/7 ATM</div>
+          <div class="atm-camera-lens" title="Security Sensor"></div>
+        </div>
+
+        <!-- ATM Screen Bezel & CRT / LCD Display -->
+        <div class="atm-screen-bezel">
+          <div class="atm-screen" id="atm-screen">
+            <!-- Screen Top Information Bar -->
+            <div class="screen-header">
+              <div class="screen-header-user">
+                <span class="status-dot"></span>
+                <span id="screen-user-tag">Please Insert Card / Log In</span>
+              </div>
+              <div class="screen-header-status">
+                <span id="header-live-clock">12:00:00 PM</span>
+                <span>SECURE SSL</span>
+              </div>
+            </div>
+
+            <!-- In-Screen Notification Message Banner (Green for success, Red for error) -->
+            <div id="screen-message-banner" class="screen-message hidden" role="alert">
+              <span id="screen-message-text">Message placeholder</span>
+            </div>
+
+            <!-- Screen Views Container -->
+            <div class="screen-content">
+              <!-- VIEW 1: Login Screen -->
+              <div id="view-login" class="screen-view active">
+                <div class="login-container">
+                  <div class="bank-shield-icon">₱</div>
+                  <h2 class="login-title">Welcome to ApexBank</h2>
+                  <p class="login-subtitle">Please enter your User ID and 4-digit PIN</p>
+
+                  <div class="form-group">
+                    <label for="login-user-id" class="form-label">User ID (e.g. Lily, IJ, Gaz)</label>
+                    <div class="form-input-wrapper">
+                      <input
+                        type="text"
+                        id="login-user-id"
+                        class="form-input"
+                        placeholder="Enter User ID"
+                        maxlength="6"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="login-pin" class="form-label">Security PIN</label>
+                    <div class="form-input-wrapper">
+                      <input
+                        type="password"
+                        id="login-pin"
+                        class="form-input pin-input"
+                        placeholder="••••"
+                        maxlength="4"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+
+                  <button type="button" class="btn-atm-action" onclick="handleLogin()">
+                    Authorize &amp; Access Account
+                  </button>
+
+                  <div id="login-lock-warning" style="display:none; margin-top:0.75rem;" class="attempts-counter">
+                    🔒 Account locked after 3 failed attempts. Click "Reset Simulation" above to restore.
+                  </div>
+
+                  <div style="margin-top:1.25rem; font-size:0.75rem; color:#94a3b8;">
+                    Quick tip: Click any user in the <strong>Sample Accounts</strong> sidebar to auto-fill credentials.
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIEW 2: Dashboard View -->
+              <div id="view-dashboard" class="screen-view">
+                <div class="dashboard-top">
+                  <div class="balance-card">
+                    <div class="balance-label">Current Available Balance</div>
+                    <div class="balance-amount" id="dash-balance-amount">₱0.00</div>
+                    <div class="account-badge-text">
+                      Account Owner: <span id="dash-user-name">Lily</span> · ID: <span id="dash-user-id">Lily1217</span>
+                    </div>
+                  </div>
+
+                  <div class="quick-stats-card">
+                    <div class="stat-item">
+                      <span class="stat-label">Account Type</span>
+                      <span class="stat-value">Premier Savings</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Session Status</span>
+                      <span class="stat-value" style="color:#34d399;">Authenticated</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Total Transactions</span>
+                      <span class="stat-value" id="dash-total-tx">0</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Recent Activity</span>
+                      <span class="stat-value" id="dash-last-tx">None</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="dashboard-actions-grid">
+                  <button type="button" class="dash-btn" onclick="showView('balance')">
+                    <div class="dash-btn-icon">📋</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">Check Balance</div>
+                      <div class="dash-btn-desc">View balance &amp; request print receipt</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="dash-btn" onclick="showView('withdraw')">
+                    <div class="dash-btn-icon">💸</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">Withdraw Cash</div>
+                      <div class="dash-btn-desc">Fast multiples of ₱100 notes</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="dash-btn" onclick="showView('deposit')">
+                    <div class="dash-btn-icon">📥</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">Deposit Funds</div>
+                      <div class="dash-btn-desc">Add cash directly to balance</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="dash-btn" onclick="showView('history')">
+                    <div class="dash-btn-icon">📜</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">Transaction History</div>
+                      <div class="dash-btn-desc">Audit trail of deposits &amp; withdrawals</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="dash-btn" onclick="renderReceipt('BALANCE STATEMENT')">
+                    <div class="dash-btn-icon">🖨️</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">Print Mini Statement</div>
+                      <div class="dash-btn-desc">Generate official thermal receipt</div>
+                    </div>
+                  </button>
+
+                  <button type="button" class="dash-btn danger" onclick="handleLogout()">
+                    <div class="dash-btn-icon">🚪</div>
+                    <div class="dash-btn-content">
+                      <div class="dash-btn-title">End Session / Logout</div>
+                      <div class="dash-btn-desc">Eject card and secure terminal</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 3: Withdraw Cash View -->
+              <div id="view-withdraw" class="screen-view">
+                <div class="action-view-header">
+                  <div>
+                    <h3 class="action-view-title">Withdraw Cash</h3>
+                    <div style="font-size:0.8rem; color:#94a3b8;">
+                      Available Balance: <strong id="withdraw-avail-balance" style="color:#38bdf8;">₱0.00</strong>
+                    </div>
+                  </div>
+                  <button type="button" class="action-view-back" onclick="showView('dashboard')">
+                    ← Main Menu
+                  </button>
+                </div>
+
+                <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:0.5rem; font-weight:600;">
+                  Select Quick Preset Amount:
+                </div>
+                <div class="preset-grid">
+                  <button type="button" class="btn-preset" data-amount="100">₱100</button>
+                  <button type="button" class="btn-preset" data-amount="200">₱200</button>
+                  <button type="button" class="btn-preset" data-amount="500">₱500</button>
+                  <button type="button" class="btn-preset" data-amount="1000">₱1,000</button>
+                  <button type="button" class="btn-preset" data-amount="2000">₱2,000</button>
+                  <button type="button" class="btn-preset" data-amount="5000">₱5,000</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                  <label for="withdraw-amount-input" class="form-label">Or Enter Custom Amount (₱)</label>
+                  <div class="form-input-wrapper">
+                    <input
+                      type="number"
+                      id="withdraw-amount-input"
+                      class="form-input"
+                      placeholder="e.g. 500"
+                      step="100"
+                      min="100"
+                    />
+                  </div>
+                  <div class="rule-hint">
+                    Rule: Withdrawals must be in multiples of ₱100 and cannot exceed current balance.
+                  </div>
+                </div>
+
+                <div class="action-buttons-row">
+                  <button type="button" class="btn-secondary" onclick="showView('dashboard')">
+                    Cancel (Back)
+                  </button>
+                  <button type="button" class="btn-atm-action" style="flex:1.5; margin-top:0;" onclick="handleWithdrawSubmit()">
+                    Confirm Cash Withdrawal
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 4: Deposit Funds View -->
+              <div id="view-deposit" class="screen-view">
+                <div class="action-view-header">
+                  <div>
+                    <h3 class="action-view-title">Deposit Funds</h3>
+                    <div style="font-size:0.8rem; color:#94a3b8;">
+                      Current Balance: <strong id="deposit-avail-balance" style="color:#38bdf8;">₱0.00</strong>
+                    </div>
+                  </div>
+                  <button type="button" class="action-view-back" onclick="showView('dashboard')">
+                    ← Main Menu
+                  </button>
+                </div>
+
+                <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:0.5rem; font-weight:600;">
+                  Quick Deposit Presets:
+                </div>
+                <div class="preset-grid">
+                  <button type="button" class="btn-preset" data-amount="100">₱100</button>
+                  <button type="button" class="btn-preset" data-amount="500">₱500</button>
+                  <button type="button" class="btn-preset" data-amount="1000">₱1,000</button>
+                  <button type="button" class="btn-preset" data-amount="2000">₱2,000</button>
+                  <button type="button" class="btn-preset" data-amount="5000">₱5,000</button>
+                  <button type="button" class="btn-preset" data-amount="10000">₱10,000</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                  <label for="deposit-amount-input" class="form-label">Or Enter Deposit Amount (₱)</label>
+                  <div class="form-input-wrapper">
+                    <input
+                      type="number"
+                      id="deposit-amount-input"
+                      class="form-input"
+                      placeholder="e.g. 500"
+                      min="1"
+                    />
+                  </div>
+                  <div class="rule-hint">
+                    Rule: Deposit amount must be greater than zero.
+                  </div>
+                </div>
+
+                <div class="action-buttons-row">
+                  <button type="button" class="btn-secondary" onclick="showView('dashboard')">
+                    Cancel (Back)
+                  </button>
+                  <button type="button" class="btn-atm-action" style="flex:1.5; margin-top:0;" onclick="handleDepositSubmit()">
+                    Accept Deposit &amp; Credit Account
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 5: Transaction History View -->
+              <div id="view-history" class="screen-view">
+                <div class="action-view-header">
+                  <h3 class="action-view-title">Transaction History</h3>
+                  <div style="display:flex; gap:0.5rem;">
+                    <button type="button" class="action-view-back" onclick="renderReceipt('FULL STATEMENT')">
+                      🖨️ Receipt
+                    </button>
+                    <button type="button" class="action-view-back" onclick="showView('dashboard')">
+                      ← Main Menu
+                    </button>
+                  </div>
+                </div>
+
+                <div class="history-controls">
+                  <div class="filter-group">
+                    <button type="button" class="btn-filter active" data-filter="all">All</button>
+                    <button type="button" class="btn-filter" data-filter="withdraw">Withdrawals</button>
+                    <button type="button" class="btn-filter" data-filter="deposit">Deposits</button>
+                  </div>
+                  <div style="font-size:0.75rem; color:#94a3b8;">
+                    Real-time transaction audit ledger
+                  </div>
+                </div>
+
+                <div class="table-wrapper">
+                  <table class="history-table" aria-label="Transaction Records">
+                    <thead>
+                      <tr>
+                        <th>Date &amp; Time</th>
+                        <th>Reference</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Balance After</th>
+                      </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                      <!-- Dynamically rendered -->
+                    </tbody>
+                  </table>
+                  <div id="history-empty-notice" class="empty-history-notice" style="display:none;">
+                    No transactions recorded for this filter.
+                  </div>
+                </div>
+
+                <div class="action-buttons-row" style="margin-top:0.75rem;">
+                  <button type="button" class="btn-secondary" onclick="showView('dashboard')">
+                    Return to Main Dashboard
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 6: Balance Inquiry View -->
+              <div id="view-balance" class="screen-view">
+                <div class="action-view-header">
+                  <h3 class="action-view-title">Balance Inquiry</h3>
+                  <button type="button" class="action-view-back" onclick="showView('dashboard')">
+                    ← Main Menu
+                  </button>
+                </div>
+
+                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; text-align:center;">
+                  <div style="font-size:0.85rem; text-transform:uppercase; color:#94a3b8; letter-spacing:0.05em; margin-bottom:0.5rem;">
+                    Account Inquiry Verified
+                  </div>
+                  <div style="font-size:2.5rem; font-weight:800; color:#38bdf8; margin-bottom:1rem; font-variant-numeric:tabular-nums;" id="inquiry-balance-display">
+                    <!-- Populated via updateUI() -->
+                  </div>
+                  <p style="color:#cbd5e1; font-size:0.9rem; max-width:380px; margin-bottom:1.5rem;">
+                    Your account is active and in good standing with Apex National Bank.
+                  </p>
+
+                  <div style="display:flex; gap:0.75rem; width:100%; max-width:360px;">
+                    <button type="button" class="btn-secondary" onclick="showView('dashboard')">
+                      Back to Menu
+                    </button>
+                    <button type="button" class="btn-atm-action" style="margin-top:0;" onclick="renderReceipt('BALANCE INQUIRY')">
+                      Print Receipt
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lower Hardware Deck: Tactile Keypad, Card Reader, Cash Dispenser -->
+        <div class="atm-hardware-deck">
+          <!-- Physical Numeric Keypad -->
+          <div class="keypad-module">
+            <div class="keypad-header">
+              <span>Security Pinpad</span>
+              <span style="font-size:0.65rem; color:#64748b;">Braille Certified</span>
+            </div>
+
+            <div class="keypad-grid">
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('1')">1</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('2')">2</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('3')">3</button>
+              <button type="button" class="keypad-btn action-cancel" onclick="handleKeypadPress('CANCEL')">CANCEL</button>
+
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('4')">4</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('5')">5</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('6')">6</button>
+              <button type="button" class="keypad-btn action-clear" onclick="handleKeypadPress('CLEAR')">CLEAR</button>
+
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('7')">7</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('8')">8</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('9')">9</button>
+              <button type="button" class="keypad-btn action-enter" onclick="handleKeypadPress('ENTER')">ENTER</button>
+
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('*')">*</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('0')">0</button>
+              <button type="button" class="keypad-btn" onclick="handleKeypadPress('#')">#</button>
+              <button type="button" class="keypad-btn" style="background:#1e293b; color:#64748b; cursor:default;" disabled></button>
+            </div>
+          </div>
+
+          <!-- Hardware Slots (Card, Cash Dispenser, Deposit) -->
+          <div class="slots-module">
+            <!-- Card Reader Slot -->
+            <div class="hardware-slot-box">
+              <div class="slot-label">
+                <span>Card Reader Slot</span>
+                <span class="slot-indicator" id="card-slot-indicator"></span>
+              </div>
+              <div class="slot-slit"></div>
+            </div>
+
+            <!-- Cash Dispenser with interactive tray -->
+            <div class="hardware-slot-box" style="position:relative;">
+              <div class="slot-label">
+                <span>Cash Dispenser Slot</span>
+                <span class="slot-indicator" id="cash-slot-indicator"></span>
+              </div>
+              <div class="slot-slit"></div>
+              <div id="cash-dispenser-tray" class="cash-tray" onclick="handleTakeCash()">
+                <div id="cash-tray-amount">Take Cash: ₱0.00</div>
+                <div style="font-size:0.65rem; opacity:0.9;">Click to collect notes</div>
+              </div>
+            </div>
+
+            <!-- Deposit Slot -->
+            <div class="hardware-slot-box">
+              <div class="slot-label">
+                <span>Deposit Envelope Slot</span>
+                <span class="slot-indicator" id="deposit-slot-indicator"></span>
+              </div>
+              <div class="slot-slit"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Helper Panel, Sample Accounts & Test Suite -->
+      <aside class="side-panel" aria-label="System Tools and Test Suite">
+        <!-- Sample Users Card -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Sample User Accounts</span>
+            <span class="panel-badge">3 Accounts</span>
+          </div>
+          <p style="font-size:0.775rem; color:#94a3b8; margin-bottom:0.75rem;">
+            Click any account below to autofill its User ID and PIN on the ATM login screen:
+          </p>
+          <div id="sample-users-list">
+            <!-- Dynamically populated from INITIAL_USERS -->
+          </div>
+        </div>
+
+        <!-- Automated Test Runner Card -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Specification Test Suite</span>
+            <span class="panel-badge" id="test-summary-status">All Passed</span>
+          </div>
+          <p style="font-size:0.775rem; color:#94a3b8; margin-bottom:0.75rem;">
+            Verifies all 9 test cases specified in the project requirements:
+          </p>
+
+          <div class="test-suite-box">
+            <div id="test-cases-list" class="test-list">
+              <!-- Dynamically populated by runAllTestCases() -->
+            </div>
+            <button type="button" class="btn-atm-action" style="font-size:0.85rem; padding:0.65rem;" onclick="runAllTestCases()">
+              Re-run All 9 Test Cases
+            </button>
+          </div>
+        </div>
+
+        <!-- System Limitations & Rules Reference -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>ATM Business Rules</span>
+          </div>
+          <ul style="font-size:0.75rem; color:#cbd5e1; padding-left:1rem; display:flex; flex-direction:column; gap:0.4rem;">
+            <li>Withdrawals must be in multiples of <strong>₱100</strong>.</li>
+            <li>Zero or negative withdrawals/deposits are rejected.</li>
+            <li>Insufficient funds reject transaction without balance changes.</li>
+            <li>3 consecutive incorrect PIN entries lock account session.</li>
+            <li>All transactions are recorded with timestamp and running balance.</li>
+            <li>State is synchronized with <strong>localStorage</strong>.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Modal for Thermal Paper Receipt -->
+    <div id="receipt-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-content">
+        <button type="button" class="modal-close" onclick="closeReceiptModal()" aria-label="Close Receipt">×</button>
+        <div id="receipt-modal-content">
+          <!-- Populated by renderReceipt() -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Application Footer -->
+    <footer class="app-footer">
+      <div>ApexBank ATM System Simulation · Interactive Vanilla HTML, CSS &amp; JavaScript</div>
+      <div style="font-size:0.7rem; color:#64748b; margin-top:0.25rem;">
+        Educational Project · Simulated Data Only · Philippine Peso (₱) Currency
+      </div>
+    </footer>
+
+    <!-- Main JavaScript Logic -->
+    <script src="./script.js"></script>
+  </body>
+</html>
